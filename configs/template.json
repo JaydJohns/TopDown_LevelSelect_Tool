@@ -1,0 +1,130 @@
+{
+  "name": "My Game Project",
+  "description": "A level design tool for my game",
+  "version": "1.0.0",
+  "canvas": {
+    "width": 2400,
+    "height": 800,
+    "padding": 40,
+    "unitSystem": "pixels",
+    "backgroundColor": "#0a0e27"
+  },
+  "acts": [
+    {
+      "id": 1,
+      "name": "🌍 Act One",
+      "nodeCount": 8,
+      "xPosition": 100,
+      "description": "Introduction and early challenges"
+    },
+    {
+      "id": 2,
+      "name": "⛰️ Act Two",
+      "nodeCount": 11,
+      "xPosition": 850,
+      "description": "Mid-game challenges and branching paths"
+    },
+    {
+      "id": 3,
+      "name": "🏆 Act Three",
+      "nodeCount": 5,
+      "xPosition": 1600,
+      "description": "Final challenges and boss encounters"
+    }
+  ],
+  "nodeTypes": {
+    "start": {
+      "label": "Start",
+      "emoji": "🚀",
+      "color": "#fbbf24",
+      "description": "Player spawn point"
+    },
+    "normal": {
+      "label": "Normal",
+      "emoji": "📍",
+      "color": "#3b82f6",
+      "description": "Regular encounter"
+    },
+    "elite": {
+      "label": "Elite",
+      "emoji": "💀",
+      "color": "#7c3aed",
+      "description": "Challenging encounter"
+    },
+    "boss": {
+      "label": "Boss",
+      "emoji": "👑",
+      "color": "#dc2626",
+      "description": "Final boss encounter"
+    },
+    "rest": {
+      "label": "Rest",
+      "emoji": "❤️",
+      "color": "#10b981",
+      "description": "Safe zone / healing station"
+    },
+    "shop": {
+      "label": "Shop",
+      "emoji": "🏪",
+      "color": "#f59e0b",
+      "description": "Merchant / upgrade station"
+    },
+    "event": {
+      "label": "Event",
+      "emoji": "📖",
+      "color": "#8b5cf6",
+      "description": "Story event / choice point"
+    }
+  },
+  "exportFormats": [
+    {
+      "name": "Game Format (Percentages)",
+      "type": "gameFormat",
+      "description": "0-100% coordinates, ideal for responsive web games"
+    },
+    {
+      "name": "Pixel Format",
+      "type": "pixels",
+      "description": "Absolute pixel coordinates"
+    },
+    {
+      "name": "TypeScript",
+      "type": "typescript",
+      "description": "Ready-to-use TypeScript module"
+    },
+    {
+      "name": "Godot",
+      "type": "godot",
+      "description": "GDScript format for Godot engine"
+    },
+    {
+      "name": "Unity",
+      "type": "unity",
+      "description": "C# format for Unity engine"
+    },
+    {
+      "name": "JSON",
+      "type": "json",
+      "description": "Raw layout data as JSON"
+    }
+  ],
+  "nodeDefaults": {
+    "size": 90,
+    "connectorSize": 45,
+    "lineColor": "#7c3aed",
+    "lineWidth": 2,
+    "selectedColor": "#22c55e"
+  },
+  "ui": {
+    "theme": "dark",
+    "accentColor": "#7c3aed",
+    "successColor": "#10b981",
+    "errorColor": "#ef4444"
+  },
+  "metadata": {
+    "createdDate": "2024-11-06",
+    "lastModified": "2024-11-06",
+    "author": "Game Designer",
+    "tags": ["roguelike", "deck-building", "psychological"]
+  }
+}

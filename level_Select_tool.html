@@ -1,0 +1,1593 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dreamweavers V2 - Overworld (Horizontal)</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #0a0e27;
+            color: #e0e0e0;
+            overflow: hidden;
+        }
+
+        .header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 80px;
+            background: linear-gradient(135deg, #1a1f3a 0%, #2d1b4e 100%);
+            border-bottom: 2px solid #7c3aed;
+            padding: 15px 30px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 1000;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+        }
+
+        .header-left {
+            display: flex;
+            gap: 20px;
+            align-items: center;
+        }
+
+        .title {
+            font-size: 14px;
+            color: #b0b0ff;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .edit-toggle {
+            background: #7c3aed;
+            border: 1px solid #a78bfa;
+            color: #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .edit-toggle:hover {
+            background: #a78bfa;
+        }
+
+        .edit-toggle.active {
+            background: #10b981;
+            border-color: #6ee7b7;
+        }
+
+        .status-text {
+            font-size: 11px;
+            color: #888;
+        }
+
+        .debug-btn, .move-toggle {
+            background: #7c3aed;
+            border: 1px solid #a78bfa;
+            color: #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .debug-btn:hover, .move-toggle:hover {
+            background: #a78bfa;
+        }
+
+        .debug-btn.active, .move-toggle.active {
+            background: #f59e0b;
+            border-color: #fbbf24;
+        }
+
+        .container {
+            display: flex;
+            height: 100vh;
+            margin-top: 80px;
+        }
+
+        .map-area {
+            flex: 1;
+            position: relative;
+            overflow: auto;
+            background: #0a0e27;
+        }
+
+        .map-area::-webkit-scrollbar {
+            height: 12px;
+        }
+
+        .map-area::-webkit-scrollbar-track {
+            background: #0a0e27;
+        }
+
+        .map-area::-webkit-scrollbar-thumb {
+            background: #7c3aed;
+            border-radius: 6px;
+        }
+
+        .map-area::-webkit-scrollbar-thumb:hover {
+            background: #a78bfa;
+        }
+
+        .scroll-hint {
+            position: fixed;
+            bottom: 20px;
+            right: 320px;
+            background: rgba(124, 58, 237, 0.1);
+            border: 1px solid #7c3aed;
+            border-radius: 4px;
+            padding: 8px 12px;
+            font-size: 11px;
+            color: #a78bfa;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            pointer-events: none;
+            z-index: 100;
+        }
+
+        .canvas {
+            position: relative;
+            width: 2400px;
+            height: 800px;
+            padding: 40px;
+            display: block;
+        }
+
+        svg {
+            pointer-events: none;
+            z-index: 5;
+        }
+
+        .act-section {
+            position: absolute;
+            width: calc(33.333% - 27px);
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            padding: 20px 0;
+        }
+
+        .act-section:nth-child(2) {
+            left: 100px;
+        }
+
+        .act-section:nth-child(3) {
+            left: 850px;
+        }
+
+        .act-section:nth-child(4) {
+            left: 1600px;
+        }
+
+        .act-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #a78bfa;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            padding: 20px 0;
+            border-bottom: 2px solid #7c3aed;
+        }
+
+        .nodes-container {
+            flex: 1;
+            position: relative;
+            display: block;
+        }
+
+        .node {
+            width: 90px;
+            height: 90px;
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            border: 3px solid;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            position: absolute;
+            z-index: 10;
+            user-select: none;
+            transform: translate(-50%, -50%);
+        }
+
+        .node:hover {
+            transform: translate(-50%, -50%) scale(1.1);
+            filter: brightness(1.2);
+        }
+
+        .node.combat {
+            background: linear-gradient(135deg, #dc2626 0%, #991b1b 100%);
+            border-color: #ef4444;
+            box-shadow: 0 0 15px rgba(239, 68, 68, 0.5);
+        }
+
+        .node.elite {
+            background: linear-gradient(135deg, #7c3aed 0%, #5b21b6 100%);
+            border-color: #a78bfa;
+            box-shadow: 0 0 20px rgba(167, 139, 250, 0.6);
+        }
+
+        .node.rest {
+            background: linear-gradient(135deg, #10b981 0%, #065f46 100%);
+            border-color: #6ee7b7;
+            box-shadow: 0 0 15px rgba(16, 185, 129, 0.5);
+        }
+
+        .node.event {
+            background: linear-gradient(135deg, #8b5cf6 0%, #6d28d9 100%);
+            border-color: #c4b5fd;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.5);
+        }
+
+        .node.shop {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+            border-color: #fbbf24;
+            box-shadow: 0 0 20px rgba(245, 158, 11, 0.6);
+        }
+
+        .node.boss {
+            background: linear-gradient(135deg, #dc2626 0%, #4c0519 100%);
+            border-color: #fca5a5;
+            box-shadow: 0 0 30px rgba(220, 38, 38, 0.8);
+        }
+
+        .node.start {
+            background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%);
+            border-color: #fcd34d;
+            box-shadow: 0 0 20px rgba(251, 191, 36, 0.8);
+        }
+
+        .node.selected {
+            transform: translate(-50%, -50%) scale(1.2);
+            filter: brightness(1.4);
+            box-shadow: 0 0 30px rgba(34, 197, 94, 1);
+        }
+
+        .node-label {
+            font-size: 9px;
+            text-align: center;
+            color: #e0e0e0;
+            margin-top: 5px;
+            pointer-events: none;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            max-width: 100px;
+        }
+
+        .sidebar {
+            width: 300px;
+            background: linear-gradient(135deg, #1a1f3a 0%, #2d1b4e 100%);
+            border-left: 1px solid #2a2f4a;
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .sidebar-section {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .sidebar-title {
+            font-size: 12px;
+            font-weight: bold;
+            color: #a78bfa;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .connection-list {
+            font-size: 11px;
+            color: #b0b0ff;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+
+        .connection-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #2a2f4a;
+            border-radius: 4px;
+            padding: 8px;
+            margin: 4px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .connection-item button {
+            background: #ef4444;
+            border: none;
+            color: white;
+            padding: 2px 6px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 10px;
+        }
+
+        .connection-item button:hover {
+            background: #dc2626;
+        }
+
+        .info-box {
+            background: rgba(16, 185, 129, 0.1);
+            border: 1px solid #10b981;
+            border-radius: 4px;
+            padding: 12px;
+            font-size: 11px;
+            line-height: 1.6;
+            color: #d1fae5;
+        }
+
+        input[type="text"], textarea {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #2a2f4a;
+            border-radius: 4px;
+            color: #e0e0e0;
+            padding: 8px;
+            font-size: 11px;
+            font-family: monospace;
+        }
+
+        input[type="text"]::placeholder, textarea::placeholder {
+            color: #666;
+        }
+
+        .layout-btn {
+            padding: 8px 12px;
+            border: none;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+        }
+
+        .layout-btn:hover {
+            filter: brightness(1.2);
+        }
+
+        .save-btn {
+            background: #10b981;
+            border: 1px solid #6ee7b7;
+            color: white;
+        }
+
+        .load-delete-btn {
+            padding: 3px 6px;
+            font-size: 9px;
+        }
+
+        .load-btn {
+            background: #10b981;
+            border: none;
+            color: white;
+        }
+
+        .delete-btn {
+            background: #ef4444;
+            border: none;
+            color: white;
+        }
+
+        .export-btn {
+            background: #7c3aed;
+            border: 1px solid #a78bfa;
+            color: white;
+            width: 100%;
+            margin-bottom: 8px;
+        }
+
+        .import-btn {
+            background: #f59e0b;
+            border: 1px solid #fbbf24;
+            color: #0a0e27;
+            width: 100%;
+            margin-top: 8px;
+            font-weight: bold;
+        }
+
+        .saved-layout-item {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #2a2f4a;
+            border-radius: 4px;
+            padding: 8px;
+            margin: 4px 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .saved-layout-item span {
+            font-size: 11px;
+            color: #b0b0ff;
+            flex: 1;
+            word-break: break-word;
+        }
+
+        .saved-layout-item button {
+            padding: 3px 6px;
+            border-radius: 2px;
+            cursor: pointer;
+            font-size: 9px;
+            text-transform: uppercase;
+            border: none;
+            color: white;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #0a0e27;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #7c3aed;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #a78bfa;
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.active {
+            display: flex;
+        }
+
+        .modal-content {
+            background: linear-gradient(135deg, #1a1f3a 0%, #2d1b4e 100%);
+            border: 2px solid #7c3aed;
+            border-radius: 8px;
+            padding: 30px;
+            max-width: 500px;
+            width: 90%;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.8);
+        }
+
+        .modal-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #a78bfa;
+            margin-bottom: 20px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .modal-form {
+            display: flex;
+            flex-direction: column;
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group label {
+            font-size: 12px;
+            color: #b0b0ff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .form-group input,
+        .form-group select {
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid #2a2f4a;
+            border-radius: 4px;
+            color: #e0e0e0;
+            padding: 10px;
+            font-size: 12px;
+            font-family: monospace;
+        }
+
+        .form-group select {
+            cursor: pointer;
+        }
+
+        .form-group input::placeholder {
+            color: #666;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            justify-content: flex-end;
+        }
+
+        .modal-buttons button {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            transition: all 0.2s ease;
+        }
+
+        .modal-buttons .confirm-btn {
+            background: #10b981;
+            color: white;
+            border: 1px solid #6ee7b7;
+        }
+
+        .modal-buttons .confirm-btn:hover {
+            background: #059669;
+        }
+
+        .modal-buttons .cancel-btn {
+            background: rgba(255, 255, 255, 0.1);
+            color: #b0b0ff;
+            border: 1px solid #2a2f4a;
+        }
+
+        .modal-buttons .cancel-btn:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .node-action-btn {
+            background: #7c3aed;
+            border: 1px solid #a78bfa;
+            color: #e0e0e0;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 11px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            transition: all 0.2s ease;
+        }
+
+        .node-action-btn:hover {
+            background: #a78bfa;
+        }
+
+        .node-action-btn.delete {
+            background: #ef4444;
+            border-color: #f87171;
+        }
+
+        .node-action-btn.delete:hover {
+            background: #dc2626;
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <div class="header-left">
+            <div class="title">Dreamweavers V2 Overworld - Connection Editor</div>
+            <button class="edit-toggle" id="edit-toggle">🔧 Edit Mode: OFF</button>
+            <button class="move-toggle" id="move-toggle">📍 Move Mode: OFF</button>
+            <button class="node-action-btn" id="add-node-btn">➕ Add Node</button>
+            <button class="node-action-btn delete" id="delete-node-btn">➖ Delete Node</button>
+            <button class="debug-btn" id="new-game-btn">🎲 New Game Shuffle</button>
+            <div class="status-text" id="status">Ready</div>
+        </div>
+        <button class="debug-btn" id="debug-btn">📋 Copy Layout</button>
+    </div>
+
+    <div class="container">
+        <div class="map-area" id="map-area">
+            <div class="canvas" id="canvas">
+                <svg id="connections-svg" viewBox="0 0 2400 800" width="2400" height="800" style="position: absolute; top: 40px; left: 40px;"></svg>
+            </div>
+        </div>
+
+        <div class="scroll-hint" id="scroll-hint">← → Arrow Keys or Scroll</div>
+
+        <div class="sidebar">
+            <div class="sidebar-section">
+                <div class="sidebar-title">Edit Mode</div>
+                <div class="info-box" id="edit-info">
+                    Click "Edit Mode: OFF" to enter edit mode.<br><br>
+                    Then click two nodes to connect them. Click a connection to delete it.
+                </div>
+            </div>
+
+            <div style="height: 1px; background: #2a2f4a;"></div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Connections (<span id="connection-count">0</span>)</div>
+                <div class="connection-list" id="connections-list">
+                    (No connections yet)
+                </div>
+            </div>
+
+            <div style="height: 1px; background: #2a2f4a;"></div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Layout Management</div>
+                <div style="display: flex; gap: 8px; margin-bottom: 12px;">
+                    <input type="text" id="layout-name" placeholder="Layout name...">
+                    <button class="layout-btn save-btn" id="save-layout-btn">Save</button>
+                </div>
+                <div id="saved-layouts-list">
+                    <div style="font-size: 11px; color: #888;">No saved layouts</div>
+                </div>
+            </div>
+
+            <div style="height: 1px; background: #2a2f4a;"></div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Import/Export</div>
+                <button class="layout-btn export-btn" id="export-layout-btn">📋 Export</button>
+                <textarea id="import-export-area" placeholder="Paste JSON layout here..."></textarea>
+                <button class="layout-btn import-btn" id="import-layout-btn">📥 Import</button>
+            </div>
+
+            <div style="height: 1px; background: #2a2f4a;"></div>
+
+            <div class="sidebar-section">
+                <div class="sidebar-title">Node Info</div>
+                <div class="info-box" id="node-info">
+                    Click a node to see info
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="create-node-modal">
+        <div class="modal-content">
+            <div class="modal-title">Create New Node</div>
+            <div class="modal-form">
+                <div class="form-group">
+                    <label for="node-name">Node Name</label>
+                    <input type="text" id="node-name" placeholder="e.g., My Challenge">
+                </div>
+                <div class="form-group">
+                    <label for="node-type">Node Type</label>
+                    <select id="node-type">
+                        <option value="combat">⚔️ Combat</option>
+                        <option value="rest">❤️ Rest</option>
+                        <option value="elite">💀 Elite</option>
+                        <option value="boss">👑 Boss</option>
+                        <option value="shop">🏪 Shop</option>
+                        <option value="event">📖 Event</option>
+                        <option value="start">🟡 Start</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="node-act">Act</label>
+                    <select id="node-act">
+                        <option value="1">Act 1</option>
+                        <option value="2">Act 2</option>
+                        <option value="3">Act 3</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="node-id">Node ID (auto-generated)</label>
+                    <input type="text" id="node-id" placeholder="Auto-generated" disabled>
+                </div>
+                <div class="modal-buttons">
+                    <button class="cancel-btn" onclick="closeCreateNodeModal()">Cancel</button>
+                    <button class="confirm-btn" onclick="confirmCreateNode()">Create Node</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Node Data
+        const nodeData = {
+            'act1-start': { id: 'act1-start', name: 'Clarity', type: 'start', emoji: '🟡', act: 1 },
+            'act1-combat-1': { id: 'act1-combat-1', name: 'The Doubt', type: 'combat', emoji: '⚔️', act: 1 },
+            'act1-combat-2': { id: 'act1-combat-2', name: 'The Worry', type: 'combat', emoji: '⚔️', act: 1 },
+            'act1-rest': { id: 'act1-rest', name: 'Safe Haven', type: 'rest', emoji: '❤️', act: 1 },
+            'act1-combat-3': { id: 'act1-combat-3', name: 'The Shame', type: 'combat', emoji: '⚔️', act: 1 },
+            'act1-shop': { id: 'act1-shop', name: 'The Exchange', type: 'shop', emoji: '🏪', act: 1 },
+            'act1-event': { id: 'act1-event', name: 'A Choice', type: 'event', emoji: '📖', act: 1 },
+            'act1-combat-4': { id: 'act1-combat-4', name: 'The Inertia', type: 'combat', emoji: '⚔️', act: 1 },
+            'act2-start': { id: 'act2-start', name: 'The Descent Begins', type: 'rest', emoji: '🌀', act: 2 },
+            'act2-combat-1': { id: 'act2-combat-1', name: 'Perfectionism', type: 'combat', emoji: '⚔️', act: 2 },
+            'act2-combat-2': { id: 'act2-combat-2', name: 'Self-Judgment', type: 'combat', emoji: '⚔️', act: 2 },
+            'act2-rest-1': { id: 'act2-rest-1', name: 'First Respite', type: 'rest', emoji: '❤️', act: 2 },
+            'act2-combat-3': { id: 'act2-combat-3', name: 'Intrusive Thoughts', type: 'combat', emoji: '⚔️', act: 2 },
+            'act2-combat-4': { id: 'act2-combat-4', name: 'Numbness', type: 'combat', emoji: '⚔️', act: 2 },
+            'act2-combat-5': { id: 'act2-combat-5', name: 'Avoidance', type: 'combat', emoji: '⚔️', act: 2 },
+            'act2-rest-2': { id: 'act2-rest-2', name: 'Sanctuary', type: 'rest', emoji: '❤️', act: 2 },
+            'act2-event': { id: 'act2-event', name: 'A Reckoning', type: 'event', emoji: '📖', act: 2 },
+            'act2-elite-split-1': { id: 'act2-elite-split-1', name: 'Dissociation', type: 'elite', emoji: '💀', act: 2 },
+            'act2-elite-split-2': { id: 'act2-elite-split-2', name: 'The Core', type: 'combat', emoji: '⚔️', act: 2 },
+            'act2-final-1': { id: 'act2-final-1', name: 'Acceptance', type: 'combat', emoji: '⚔️', act: 2 },
+            'act2-final-2': { id: 'act2-final-2', name: 'The Threshold', type: 'rest', emoji: '❤️', act: 2 },
+            'act3-start': { id: 'act3-start', name: 'Point of No Return', type: 'rest', emoji: '🌑', act: 3 },
+            'act3-combat-1': { id: 'act3-combat-1', name: 'Denial', type: 'combat', emoji: '⚔️', act: 3 },
+            'act3-combat-2': { id: 'act3-combat-2', name: 'Resistance', type: 'combat', emoji: '⚔️', act: 3 },
+            'act3-elite': { id: 'act3-elite', name: 'The Fracture', type: 'elite', emoji: '💀', act: 3 },
+            'act3-boss': { id: 'act3-boss', name: 'Emotional Turmoil', type: 'boss', emoji: '👑', act: 3 }
+        };
+
+        const positions = {};
+        let connections = [];
+        let editMode = false;
+        let selectedNodeForConnection = null;
+        let moveMode = false;
+        let draggingNode = null;
+        let dragOffset = { x: 0, y: 0 };
+
+        // Node Type Shuffling System
+        function getNodeTypeDistribution() {
+            // Count each type in current layout
+            const distribution = {
+                combat: 0,
+                rest: 0,
+                event: 0,
+                elite: 0,
+                shop: 0,
+                start: 0,
+                boss: 0
+            };
+
+            Object.values(nodeData).forEach(node => {
+                distribution[node.type]++;
+            });
+
+            return distribution;
+        }
+
+        function shuffleArray(array) {
+            // Fisher-Yates shuffle algorithm
+            const shuffled = [...array];
+            for (let i = shuffled.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [shuffled[i], shuffled[j]] = [shuffled[j], shuffled[i]];
+            }
+            return shuffled;
+        }
+
+        function createShuffledNodeTypes() {
+            const distribution = getNodeTypeDistribution();
+
+            // Create a pool of types to assign (excluding start/boss which stay fixed)
+            const typePool = [];
+
+            for (let type in distribution) {
+                if (type !== 'start' && type !== 'boss') {
+                    for (let i = 0; i < distribution[type]; i++) {
+                        typePool.push(type);
+                    }
+                }
+            }
+
+            // Shuffle the pool
+            const shuffledPool = shuffleArray(typePool);
+
+            // Assign shuffled types to non-start/boss nodes
+            let poolIndex = 0;
+            const nodeIds = Object.keys(nodeData);
+
+            nodeIds.forEach(nodeId => {
+                const node = nodeData[nodeId];
+
+                // Keep start and boss as-is
+                if (node.type === 'start' || node.type === 'boss') {
+                    return;
+                }
+
+                // Assign next type from shuffled pool
+                node.type = shuffledPool[poolIndex];
+                poolIndex++;
+            });
+        }
+
+        function applyNewGameShuffle() {
+            createShuffledNodeTypes();
+            renderNodes();
+            render();
+            updateStatus('🎲 Nodes shuffled! (Start & Boss stayed the same)');
+        }
+
+        // Node Creation and Deletion Functions
+        let selectedNodeForDeletion = null;
+        let deleteMode = false;
+
+        function getEmojiForType(type) {
+            const emojiMap = {
+                'combat': '⚔️',
+                'rest': '❤️',
+                'elite': '💀',
+                'boss': '👑',
+                'shop': '🏪',
+                'event': '📖',
+                'start': '🟡'
+            };
+            return emojiMap[type] || '📍';
+        }
+
+        function generateNodeId(type, act) {
+            // Generate a unique ID based on act and type
+            const actsNodes = Object.values(nodeData).filter(n => n.act === parseInt(act));
+            const typeCount = actsNodes.filter(n => n.type === type).length;
+            return `act${act}-${type}-${typeCount + 1}`;
+        }
+
+        function openCreateNodeModal() {
+            const modal = document.getElementById('create-node-modal');
+            if (modal) {
+                modal.classList.add('active');
+                document.getElementById('node-name').focus();
+                updateNodeIdPreview();
+            }
+        }
+
+        window.closeCreateNodeModal = function() {
+            const modal = document.getElementById('create-node-modal');
+            if (modal) {
+                modal.classList.remove('active');
+                document.getElementById('node-name').value = '';
+                document.getElementById('node-type').value = 'combat';
+                document.getElementById('node-act').value = '1';
+            }
+        };
+
+        function updateNodeIdPreview() {
+            const type = document.getElementById('node-type').value;
+            const act = document.getElementById('node-act').value;
+            const nodeId = generateNodeId(type, parseInt(act));
+            document.getElementById('node-id').value = nodeId;
+        }
+
+        window.confirmCreateNode = function() {
+            const name = document.getElementById('node-name').value.trim();
+            const type = document.getElementById('node-type').value;
+            const act = parseInt(document.getElementById('node-act').value);
+
+            if (!name) {
+                updateStatus('Please enter a node name');
+                return;
+            }
+
+            const nodeId = generateNodeId(type, act);
+            const emoji = getEmojiForType(type);
+
+            // Create the new node
+            nodeData[nodeId] = {
+                id: nodeId,
+                name: name,
+                type: type,
+                emoji: emoji,
+                act: act
+            };
+
+            // Add default position in the act
+            const nodesInAct = Object.values(nodeData).filter(n => n.act === act);
+            const actX = (act - 1) * 750 + 100;
+            const nodeY = 100 + ((nodesInAct.length - 1) * (600 / Math.max(nodesInAct.length - 1, 1)));
+            positions[nodeId] = { x: actX, y: nodeY };
+
+            updateStatus(`✓ Node created: ${name} (${nodeId})`);
+            window.closeCreateNodeModal();
+            renderNodes();
+            render();
+        };
+
+        function selectNodeForDeletion(nodeId) {
+            if (selectedNodeForDeletion === nodeId) {
+                // Deselect
+                selectedNodeForDeletion = null;
+                const nodeEl = document.getElementById(nodeId);
+                if (nodeEl) nodeEl.classList.remove('selected');
+                updateStatus('Ready');
+            } else {
+                // Select
+                if (selectedNodeForDeletion) {
+                    const prevEl = document.getElementById(selectedNodeForDeletion);
+                    if (prevEl) prevEl.classList.remove('selected');
+                }
+                selectedNodeForDeletion = nodeId;
+                const nodeEl = document.getElementById(nodeId);
+                if (nodeEl) nodeEl.classList.add('selected');
+                const node = nodeData[nodeId];
+                updateStatus(`Selected for deletion: ${node.name} (${nodeId})`);
+            }
+        }
+
+        function deleteSelectedNode() {
+            if (!selectedNodeForDeletion) {
+                updateStatus('Please select a node to delete (Enable Delete Mode first)');
+                return;
+            }
+
+            const nodeId = selectedNodeForDeletion;
+            const node = nodeData[nodeId];
+            const affectedConnections = connections.filter(c => c.from === nodeId || c.to === nodeId).length;
+
+            if (!confirm(`Delete node "${node.name}" and ${affectedConnections} connected connections?`)) {
+                return;
+            }
+
+            // Remove the node from nodeData
+            delete nodeData[nodeId];
+            delete positions[nodeId];
+
+            // Remove all connections involving this node
+            connections = connections.filter(c => c.from !== nodeId && c.to !== nodeId);
+
+            selectedNodeForDeletion = null;
+            updateStatus(`✓ Node deleted: ${node.name} (removed ${affectedConnections} connections)`);
+            renderNodes();
+            render();
+        }
+
+        function calculatePositions() {
+            for (let act = 1; act <= 3; act++) {
+                const nodesInAct = Object.values(nodeData).filter(n => n.act === act);
+                const actX = (act - 1) * 750 + 100;
+                nodesInAct.forEach((node, index) => {
+                    const nodeY = 100 + (index * (600 / Math.max(nodesInAct.length - 1, 1)));
+                    positions[node.id] = { x: actX, y: nodeY };
+                });
+            }
+        }
+
+        function renderNodes() {
+            const canvas = document.getElementById('canvas');
+            const existingNodes = canvas.querySelectorAll('.act-section');
+            existingNodes.forEach(node => node.remove());
+
+            // Calculate act-section left positions (must match CSS)
+            const actSectionLefts = {
+                1: 100,
+                2: 850,
+                3: 1600
+            };
+
+            const acts = [1, 2, 3];
+            acts.forEach(act => {
+                const actSection = document.createElement('div');
+                actSection.className = 'act-section';
+                const title = document.createElement('div');
+                title.className = 'act-title';
+                title.textContent = act === 1 ? '⚓ Into the Depths' : act === 2 ? '🌀 The Unraveling' : '🌑 Confrontation';
+                actSection.appendChild(title);
+
+                const nodesContainer = document.createElement('div');
+                nodesContainer.className = 'nodes-container';
+                const nodesInAct = Object.values(nodeData).filter(n => n.act === act);
+                const actSectionLeft = actSectionLefts[act];
+
+                nodesInAct.forEach((node, index) => {
+                    const nodeEl = document.createElement('div');
+                    nodeEl.className = `node ${node.type}`;
+                    nodeEl.id = node.id;
+                    nodeEl.textContent = node.emoji;
+                    
+                    const label = document.createElement('div');
+                    label.className = 'node-label';
+                    label.textContent = node.name;
+                    nodeEl.appendChild(label);
+
+                    const pos = positions[node.id];
+                    if (pos) {
+                        // Position relative to act-section, not canvas
+                        nodeEl.style.left = (pos.x - actSectionLeft) + 'px';
+                        nodeEl.style.top = pos.y + 'px';
+                    }
+
+                    nodeEl.addEventListener('click', () => handleNodeClick(node.id));
+                    nodeEl.addEventListener('mouseenter', () => showNodeInfo(node));
+                    nodesContainer.appendChild(nodeEl);
+                });
+
+                actSection.appendChild(nodesContainer);
+                canvas.appendChild(actSection);
+            });
+        }
+
+        function handleNodeClick(nodeId) {
+            // Check if in delete mode
+            if (deleteMode) {
+                selectNodeForDeletion(nodeId);
+                return;
+            }
+
+            if (!editMode) return;
+            if (selectedNodeForConnection === null) {
+                selectedNodeForConnection = nodeId;
+                document.getElementById(nodeId).classList.add('selected');
+                updateStatus(`Selected: ${nodeData[nodeId].name}`);
+            } else if (selectedNodeForConnection === nodeId) {
+                document.getElementById(nodeId).classList.remove('selected');
+                selectedNodeForConnection = null;
+                updateStatus('Ready');
+            } else {
+                const from = selectedNodeForConnection;
+                const to = nodeId;
+                const exists = connections.some(c => c.from === from && c.to === to);
+                if (!exists) {
+                    connections.push({ from, to });
+                }
+                document.getElementById(from).classList.remove('selected');
+                selectedNodeForConnection = null;
+                updateStatus('Connection created');
+                render();
+            }
+        }
+
+        function showNodeInfo(node) {
+            const infoEl = document.getElementById('node-info');
+            if (!infoEl) return;
+            infoEl.innerHTML = `<strong>${node.emoji} ${node.name}</strong><br>Type: ${node.type}<br>ID: ${node.id}`;
+        }
+
+        function updateStatus(text) {
+            const statusEl = document.getElementById('status');
+            if (statusEl) statusEl.textContent = text;
+        }
+
+        function renderConnections() {
+            const svg = document.getElementById('connections-svg');
+            if (!svg) return;
+            svg.innerHTML = '';
+
+            connections.forEach((conn, index) => {
+                const fromNode = document.getElementById(conn.from);
+                const toNode = document.getElementById(conn.to);
+
+                if (!fromNode || !toNode) return;
+
+                // Get the actual visual centers of the nodes from their bounding rects
+                const fromRect = fromNode.getBoundingClientRect();
+                const toRect = toNode.getBoundingClientRect();
+
+                // Get the canvas bounding rect to establish coordinate conversion
+                const canvas = document.getElementById('canvas');
+                const canvasRect = canvas.getBoundingClientRect();
+
+                // Convert viewport coordinates to canvas coordinates
+                // Canvas border-box is at canvasRect.left/top, so subtract those to get canvas-relative coords
+                const fromX = (fromRect.left - canvasRect.left) + fromRect.width / 2;
+                const fromY = (fromRect.top - canvasRect.top) + fromRect.height / 2;
+                const toX = (toRect.left - canvasRect.left) + toRect.width / 2;
+                const toY = (toRect.top - canvasRect.top) + toRect.height / 2;
+
+                // Convert from canvas border-box to SVG coordinates (subtract canvas padding)
+                const canvasPadding = 40;
+                const svgFromX = fromX - canvasPadding;
+                const svgFromY = fromY - canvasPadding;
+                const svgToX = toX - canvasPadding;
+                const svgToY = toY - canvasPadding;
+
+                const d = `M ${svgFromX} ${svgFromY} Q ${(svgFromX + svgToX) / 2} ${(svgFromY + svgToY) / 2 - 50} ${svgToX} ${svgToY}`;
+
+                const path = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+                path.setAttribute('d', d);
+                path.setAttribute('stroke', '#7c3aed');
+                path.setAttribute('stroke-width', '2');
+                path.setAttribute('fill', 'none');
+                path.setAttribute('opacity', '1');
+                path.style.transition = 'stroke-width 0.2s ease';
+                path.style.cursor = 'pointer';
+
+                path.addEventListener('click', (e) => {
+                    e.stopPropagation();
+                    if (editMode) {
+                        connections.splice(index, 1);
+                        render();
+                    }
+                });
+
+                path.addEventListener('mouseenter', () => {
+                    path.setAttribute('stroke-width', '3');
+                });
+
+                path.addEventListener('mouseleave', () => {
+                    path.setAttribute('stroke-width', '2');
+                });
+
+                svg.appendChild(path);
+            });
+        }
+
+        function updateConnectionsList() {
+            const list = document.getElementById('connections-list');
+            const countEl = document.getElementById('connection-count');
+            if (!list || !countEl) return;
+            countEl.textContent = connections.length;
+            if (connections.length === 0) {
+                list.innerHTML = '(No connections yet)';
+                return;
+            }
+            list.innerHTML = connections.map((conn, index) => {
+                const fromName = nodeData[conn.from].name;
+                const toName = nodeData[conn.to].name;
+                return `<div class="connection-item"><span>${fromName} → ${toName}</span><button onclick="removeConnection(${index})">✕</button></div>`;
+            }).join('');
+        }
+
+        window.removeConnection = function(index) {
+            connections.splice(index, 1);
+            render();
+        };
+
+        function render() {
+            renderConnections();
+            updateConnectionsList();
+        }
+
+        // Layout Management
+        const STORAGE_KEY = 'dreamweavers_layouts';
+        function getSavedLayouts() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            return stored ? JSON.parse(stored) : {};
+        }
+        function saveAllLayouts(layouts) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(layouts));
+        }
+        function createLayoutObject() {
+            // Collect SVG path data
+            const svgPaths = [];
+            const svg = document.getElementById('connections-svg');
+            if (svg) {
+                const paths = svg.querySelectorAll('path');
+                paths.forEach(path => {
+                    svgPaths.push(path.getAttribute('d'));
+                });
+            }
+            
+            return {
+                nodes: Object.entries(positions).map(([id, pos]) => ({
+                    id, name: nodeData[id].name, type: nodeData[id].type,
+                    x: Math.round(pos.x), y: Math.round(pos.y)
+                })),
+                connections: connections.map(c => ({
+                    from: nodeData[c.from].name, to: nodeData[c.to].name,
+                    fromId: c.from, toId: c.to
+                })),
+                svgPaths: svgPaths
+            };
+        }
+        function applyLayout(layout) {
+            if (!layout || !layout.nodes) {
+                updateStatus('Invalid layout format');
+                return false;
+            }
+            layout.nodes.forEach(node => {
+                if (positions[node.id]) {
+                    positions[node.id] = { x: node.x, y: node.y };
+                }
+            });
+            connections = [];
+            if (layout.connections && Array.isArray(layout.connections)) {
+                layout.connections.forEach(conn => {
+                    const fromId = conn.fromId || Object.keys(nodeData).find(key => nodeData[key].name === conn.from);
+                    const toId = conn.toId || Object.keys(nodeData).find(key => nodeData[key].name === conn.to);
+                    if (fromId && toId) {
+                        connections.push({ from: fromId, to: toId });
+                    }
+                });
+            }
+            renderNodes();
+            render();
+            updateStatus('Layout applied');
+            return true;
+        }
+        function updateSavedLayoutsList() {
+            const list = document.getElementById('saved-layouts-list');
+            if (!list) return;
+            const layouts = getSavedLayouts();
+            const layoutNames = Object.keys(layouts);
+            if (layoutNames.length === 0) {
+                list.innerHTML = '<div style="font-size: 11px; color: #888;">No saved layouts</div>';
+                return;
+            }
+            list.innerHTML = layoutNames.map(name => `
+                <div class="saved-layout-item">
+                    <span>${name}</span>
+                    <button class="load-delete-btn load-btn" onclick="window.loadLayoutByName('${name.replace(/'/g, "\\'")}')"  >Load</button>
+                    <button class="load-delete-btn delete-btn" onclick="window.deleteLayoutByName('${name.replace(/'/g, "\\'")}')"  >Delete</button>
+                </div>
+            `).join('');
+        }
+        window.loadLayoutByName = function(name) {
+            const layouts = getSavedLayouts();
+            if (layouts[name]) {
+                applyLayout(layouts[name]);
+                updateStatus(`Loaded layout: ${name}`);
+            }
+        };
+        window.deleteLayoutByName = function(name) {
+            if (confirm(`Delete layout "${name}"?`)) {
+                const layouts = getSavedLayouts();
+                delete layouts[name];
+                saveAllLayouts(layouts);
+                updateSavedLayoutsList();
+                updateStatus(`Deleted layout: ${name}`);
+            }
+        };
+
+        // Button event listeners
+        const editToggleBtn = document.getElementById('edit-toggle');
+        if (editToggleBtn) {
+            editToggleBtn.addEventListener('click', () => {
+                editMode = !editMode;
+                editToggleBtn.textContent = editMode ? '🔧 Edit Mode: ON' : '🔧 Edit Mode: OFF';
+                editToggleBtn.classList.toggle('active');
+                updateStatus(editMode ? 'Edit Mode Active' : 'Ready');
+            });
+        }
+
+        const moveToggleBtn = document.getElementById('move-toggle');
+        if (moveToggleBtn) {
+            moveToggleBtn.addEventListener('click', () => {
+                moveMode = !moveMode;
+                moveToggleBtn.textContent = moveMode ? '📍 Move Mode: ON' : '📍 Move Mode: OFF';
+                moveToggleBtn.classList.toggle('active');
+                updateStatus(moveMode ? 'Move Mode Active - Drag nodes to reposition' : 'Ready');
+                if (moveMode) enableNodeDragging();
+                else disableNodeDragging();
+            });
+        }
+
+        const newGameBtn = document.getElementById('new-game-btn');
+        if (newGameBtn) {
+            newGameBtn.addEventListener('click', () => {
+                if (confirm('Shuffle node types for a new game? (Start & Boss will stay the same)')) {
+                    applyNewGameShuffle();
+                }
+            });
+        }
+
+        const addNodeBtn = document.getElementById('add-node-btn');
+        if (addNodeBtn) {
+            addNodeBtn.addEventListener('click', openCreateNodeModal);
+        }
+
+        const deleteNodeBtn = document.getElementById('delete-node-btn');
+        if (deleteNodeBtn) {
+            deleteNodeBtn.addEventListener('click', () => {
+                deleteMode = !deleteMode;
+                deleteNodeBtn.textContent = deleteMode ? '➖ Delete Mode: ON' : '➖ Delete Node';
+                deleteNodeBtn.classList.toggle('active');
+
+                if (deleteMode) {
+                    selectedNodeForDeletion = null;
+                    updateStatus('Delete Mode Active - Click a node to select it for deletion');
+                } else {
+                    if (selectedNodeForDeletion) {
+                        const nodeEl = document.getElementById(selectedNodeForDeletion);
+                        if (nodeEl) nodeEl.classList.remove('selected');
+                        selectedNodeForDeletion = null;
+                    }
+                    updateStatus('Ready');
+                }
+            });
+        }
+
+        // Update node ID preview when type or act changes
+        const nodeTypeSelect = document.getElementById('node-type');
+        const nodeActSelect = document.getElementById('node-act');
+        if (nodeTypeSelect) {
+            nodeTypeSelect.addEventListener('change', updateNodeIdPreview);
+        }
+        if (nodeActSelect) {
+            nodeActSelect.addEventListener('change', updateNodeIdPreview);
+        }
+
+        // Close modal when clicking outside
+        const createNodeModal = document.getElementById('create-node-modal');
+        if (createNodeModal) {
+            createNodeModal.addEventListener('click', (e) => {
+                if (e.target === createNodeModal) {
+                    window.closeCreateNodeModal();
+                }
+            });
+        }
+
+        // Allow Enter key to create node
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const modal = document.getElementById('create-node-modal');
+                if (modal && modal.classList.contains('active')) {
+                    window.confirmCreateNode();
+                }
+            }
+        });
+
+        function enableNodeDragging() {
+            const nodes = document.querySelectorAll('.node');
+            nodes.forEach(node => {
+                node.style.cursor = 'grab';
+                node.addEventListener('mousedown', startDrag);
+            });
+        }
+        function disableNodeDragging() {
+            const nodes = document.querySelectorAll('.node');
+            nodes.forEach(node => {
+                node.style.cursor = 'pointer';
+                node.removeEventListener('mousedown', startDrag);
+            });
+            draggingNode = null;
+        }
+        function startDrag(e) {
+            if (!moveMode) return;
+            e.preventDefault();
+            e.stopPropagation();
+            draggingNode = e.currentTarget;
+            draggingNode.style.cursor = 'grabbing';
+            const rect = draggingNode.getBoundingClientRect();
+            dragOffset.x = e.clientX - rect.left;
+            dragOffset.y = e.clientY - rect.top;
+            document.addEventListener('mousemove', moveDrag);
+            document.addEventListener('mouseup', stopDrag);
+        }
+        function moveDrag(e) {
+            if (!draggingNode || !moveMode) return;
+            e.preventDefault();
+            
+            const nodeId = draggingNode.id;
+            const node = nodeData[nodeId];
+            
+            // Get act-section offsets for visual positioning
+            const actSectionLefts = {
+                1: 100,
+                2: 850,
+                3: 1600
+            };
+            const actOffset = actSectionLefts[node.act];
+            
+            const mapArea = document.getElementById('map-area');
+            const mapRect = mapArea.getBoundingClientRect();
+            
+            // Calculate position relative to the canvas (not act-section)
+            const newX = (e.clientX - mapRect.left - dragOffset.x) + mapArea.scrollLeft;
+            const newY = (e.clientY - mapRect.top - dragOffset.y) + mapArea.scrollTop;
+            
+            // Update position (store as canvas-relative)
+            positions[nodeId] = { x: newX, y: newY };
+            
+            // Update node visual position (relative to act-section)
+            draggingNode.style.left = (newX - actOffset) + 'px';
+            draggingNode.style.top = newY + 'px';
+            
+            // Update connections
+            render();
+        }
+        function stopDrag(e) {
+            if (draggingNode) {
+                draggingNode.style.cursor = 'grab';
+                draggingNode = null;
+            }
+            document.removeEventListener('mousemove', moveDrag);
+            document.removeEventListener('mouseup', stopDrag);
+        }
+
+        const debugBtn = document.getElementById('debug-btn');
+        if (debugBtn) {
+            debugBtn.addEventListener('click', () => {
+                // Collect SVG path data
+                const svgPaths = [];
+                const svg = document.getElementById('connections-svg');
+                if (svg) {
+                    const paths = svg.querySelectorAll('path');
+                    paths.forEach(path => {
+                        svgPaths.push(path.getAttribute('d'));
+                    });
+                }
+                
+                const layoutData = {
+                    nodes: Object.entries(positions).map(([id, pos]) => ({
+                        id, name: nodeData[id].name, type: nodeData[id].type,
+                        x: Math.round(pos.x), y: Math.round(pos.y)
+                    })),
+                    connections: connections.map(c => ({
+                        from: nodeData[c.from].name, to: nodeData[c.to].name,
+                        fromId: c.from, toId: c.to
+                    })),
+                    svgPaths: svgPaths
+                };
+                
+                const jsonString = JSON.stringify(layoutData, null, 2);
+                navigator.clipboard.writeText(jsonString).then(() => {
+                    const originalText = debugBtn.textContent;
+                    debugBtn.textContent = '✓ Copied!';
+                    debugBtn.style.background = '#10b981';
+                    setTimeout(() => {
+                        debugBtn.textContent = originalText;
+                        debugBtn.style.background = '#7c3aed';
+                    }, 2000);
+                });
+            });
+        }
+
+        const saveLayoutBtn = document.getElementById('save-layout-btn');
+        const layoutNameInput = document.getElementById('layout-name');
+        if (saveLayoutBtn && layoutNameInput) {
+            saveLayoutBtn.addEventListener('click', () => {
+                const layoutName = layoutNameInput.value.trim();
+                if (!layoutName) {
+                    updateStatus('Please enter a layout name');
+                    return;
+                }
+                const layouts = getSavedLayouts();
+                layouts[layoutName] = createLayoutObject();
+                saveAllLayouts(layouts);
+                layoutNameInput.value = '';
+                updateSavedLayoutsList();
+                updateStatus(`Layout saved: ${layoutName}`);
+            });
+            layoutNameInput.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') saveLayoutBtn.click();
+            });
+        }
+
+        const exportBtn = document.getElementById('export-layout-btn');
+        if (exportBtn) {
+            exportBtn.addEventListener('click', () => {
+                const layout = createLayoutObject();
+                const jsonString = JSON.stringify(layout, null, 2);
+                const textArea = document.getElementById('import-export-area');
+                if (textArea) {
+                    textArea.value = jsonString;
+                    updateStatus('Layout exported');
+                }
+            });
+        }
+
+        const importBtn = document.getElementById('import-layout-btn');
+        if (importBtn) {
+            importBtn.addEventListener('click', () => {
+                const textArea = document.getElementById('import-export-area');
+                if (!textArea) return;
+                const jsonString = textArea.value.trim();
+                if (!jsonString) {
+                    updateStatus('Please paste JSON');
+                    return;
+                }
+                try {
+                    const layout = JSON.parse(jsonString);
+                    if (applyLayout(layout)) textArea.value = '';
+                } catch (e) {
+                    updateStatus('Invalid JSON');
+                }
+            });
+        }
+
+        // Initial layout to load on startup
+        const initialLayout = {
+            "nodes": [
+                { "id": "act1-start", "name": "Clarity", "type": "start", "x": 70, "y": 412 },
+                { "id": "act1-combat-1", "name": "The Doubt", "type": "combat", "x": 272, "y": 113 },
+                { "id": "act1-combat-2", "name": "The Worry", "type": "combat", "x": 304, "y": 402 },
+                { "id": "act1-rest", "name": "Safe Haven", "type": "rest", "x": 282, "y": 650 },
+                { "id": "act1-combat-3", "name": "The Shame", "type": "combat", "x": 448, "y": 262 },
+                { "id": "act1-shop", "name": "The Exchange", "type": "shop", "x": 476, "y": 667 },
+                { "id": "act1-event", "name": "A Choice", "type": "event", "x": 624, "y": 99 },
+                { "id": "act1-combat-4", "name": "The Inertia", "type": "combat", "x": 659, "y": 407 },
+                { "id": "act2-start", "name": "The Descent Begins", "type": "rest", "x": 829, "y": 658 },
+                { "id": "act2-combat-1", "name": "Perfectionism", "type": "combat", "x": 889, "y": 126 },
+                { "id": "act2-combat-2", "name": "Self-Judgment", "type": "combat", "x": 1061, "y": 255 },
+                { "id": "act2-rest-1", "name": "First Respite", "type": "rest", "x": 980, "y": 431 },
+                { "id": "act2-combat-3", "name": "Intrusive Thoughts", "type": "combat", "x": 1230, "y": 169 },
+                { "id": "act2-combat-4", "name": "Numbness", "type": "combat", "x": 1212, "y": 589 },
+                { "id": "act2-combat-5", "name": "Avoidance", "type": "combat", "x": 1197, "y": 372 },
+                { "id": "act2-rest-2", "name": "Sanctuary", "type": "rest", "x": 1370, "y": 499 },
+                { "id": "act2-event", "name": "A Reckoning", "type": "event", "x": 1049, "y": 603 },
+                { "id": "act2-elite-split-1", "name": "Dissociation", "type": "elite", "x": 1370, "y": 72 },
+                { "id": "act2-elite-split-2", "name": "The Core", "type": "combat", "x": 1158, "y": 755 },
+                { "id": "act2-final-1", "name": "Acceptance", "type": "combat", "x": 1325, "y": 688 },
+                { "id": "act2-final-2", "name": "The Threshold", "type": "rest", "x": 1354, "y": 271 },
+                { "id": "act3-start", "name": "Point of No Return", "type": "rest", "x": 2143, "y": 418 },
+                { "id": "act3-combat-1", "name": "Denial", "type": "combat", "x": 1600, "y": 250 },
+                { "id": "act3-combat-2", "name": "Resistance", "type": "combat", "x": 1726, "y": 494 },
+                { "id": "act3-elite", "name": "The Fracture", "type": "elite", "x": 1883, "y": 279 },
+                { "id": "act3-boss", "name": "Emotional Turmoil", "type": "boss", "x": 2303, "y": 105 }
+            ],
+            "connections": [
+                { "from": "Clarity", "to": "The Doubt", "fromId": "act1-start", "toId": "act1-combat-1" },
+                { "from": "Clarity", "to": "The Worry", "fromId": "act1-start", "toId": "act1-combat-2" },
+                { "from": "Clarity", "to": "Safe Haven", "fromId": "act1-start", "toId": "act1-rest" },
+                { "from": "The Doubt", "to": "The Shame", "fromId": "act1-combat-1", "toId": "act1-combat-3" },
+                { "from": "The Worry", "to": "The Inertia", "fromId": "act1-combat-2", "toId": "act1-combat-4" },
+                { "from": "Safe Haven", "to": "The Inertia", "fromId": "act1-rest", "toId": "act1-combat-4" },
+                { "from": "The Worry", "to": "The Exchange", "fromId": "act1-combat-2", "toId": "act1-shop" },
+                { "from": "The Exchange", "to": "The Shame", "fromId": "act1-shop", "toId": "act1-combat-3" },
+                { "from": "The Shame", "to": "A Choice", "fromId": "act1-combat-3", "toId": "act1-event" },
+                { "from": "The Inertia", "to": "A Choice", "fromId": "act1-combat-4", "toId": "act1-event" },
+                { "from": "A Choice", "to": "The Descent Begins", "fromId": "act1-event", "toId": "act2-start" },
+                { "from": "The Descent Begins", "to": "A Reckoning", "fromId": "act2-start", "toId": "act2-event" },
+                { "from": "The Descent Begins", "to": "First Respite", "fromId": "act2-start", "toId": "act2-rest-1" },
+                { "from": "The Descent Begins", "to": "The Core", "fromId": "act2-start", "toId": "act2-elite-split-2" },
+                { "from": "First Respite", "to": "Self-Judgment", "fromId": "act2-rest-1", "toId": "act2-combat-2" },
+                { "from": "Self-Judgment", "to": "Perfectionism", "fromId": "act2-combat-2", "toId": "act2-combat-1" },
+                { "from": "Perfectionism", "to": "Intrusive Thoughts", "fromId": "act2-combat-1", "toId": "act2-combat-3" },
+                { "from": "A Reckoning", "to": "Self-Judgment", "fromId": "act2-event", "toId": "act2-combat-2" },
+                { "from": "The Core", "to": "Acceptance", "fromId": "act2-elite-split-2", "toId": "act2-final-1" },
+                { "from": "Acceptance", "to": "Numbness", "fromId": "act2-final-1", "toId": "act2-combat-4" },
+                { "from": "The Core", "to": "Numbness", "fromId": "act2-elite-split-2", "toId": "act2-combat-4" },
+                { "from": "A Reckoning", "to": "Sanctuary", "fromId": "act2-event", "toId": "act2-rest-2" },
+                { "from": "Numbness", "to": "Avoidance", "fromId": "act2-combat-4", "toId": "act2-combat-5" },
+                { "from": "First Respite", "to": "Avoidance", "fromId": "act2-rest-1", "toId": "act2-combat-5" },
+                { "from": "Avoidance", "to": "The Threshold", "fromId": "act2-combat-5", "toId": "act2-final-2" },
+                { "from": "Self-Judgment", "to": "Intrusive Thoughts", "fromId": "act2-combat-2", "toId": "act2-combat-3" },
+                { "from": "The Threshold", "to": "Dissociation", "fromId": "act2-final-2", "toId": "act2-elite-split-1" },
+                { "from": "Intrusive Thoughts", "to": "Dissociation", "fromId": "act2-combat-3", "toId": "act2-elite-split-1" },
+                { "from": "Dissociation", "to": "Denial", "fromId": "act2-elite-split-1", "toId": "act3-combat-1" },
+                { "from": "Denial", "to": "Resistance", "fromId": "act3-combat-1", "toId": "act3-combat-2" },
+                { "from": "Resistance", "to": "The Fracture", "fromId": "act3-combat-2", "toId": "act3-elite" },
+                { "from": "Denial", "to": "The Fracture", "fromId": "act3-combat-1", "toId": "act3-elite" },
+                { "from": "The Fracture", "to": "Point of No Return", "fromId": "act3-elite", "toId": "act3-start" },
+                { "from": "Resistance", "to": "Point of No Return", "fromId": "act3-combat-2", "toId": "act3-start" },
+                { "from": "Point of No Return", "to": "Emotional Turmoil", "fromId": "act3-start", "toId": "act3-boss" }
+            ]
+        };
+
+        // Initialize with default layout
+        calculatePositions();  // Still calculate default positions first
+        applyLayout(initialLayout);  // Then override with the initial layout
+        if (document.getElementById('saved-layouts-list')) {
+            updateSavedLayoutsList();
+        }
+
+        // Horizontal scrolling
+        const mapArea = document.getElementById('map-area');
+        const scrollHint = document.getElementById('scroll-hint');
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight') {
+                mapArea.scrollLeft += 50;
+                scrollHint.style.opacity = '0.5';
+            } else if (e.key === 'ArrowLeft') {
+                mapArea.scrollLeft -= 50;
+                scrollHint.style.opacity = '0.5';
+            }
+        });
+        mapArea.addEventListener('wheel', (e) => {
+            if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                e.preventDefault();
+                mapArea.scrollLeft += e.deltaY;
+                scrollHint.style.opacity = '0.5';
+            }
+        }, { passive: false });
+        mapArea.addEventListener('scroll', () => {
+            scrollHint.style.opacity = '0.3';
+        });
+        setInterval(() => {
+            if (!document.hidden) scrollHint.style.opacity = '0.7';
+        }, 3000);
+    </script>
+</body>
+</html>

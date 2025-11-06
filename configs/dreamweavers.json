@@ -1,0 +1,84 @@
+{
+  "name": "Dreamweavers V2",
+  "description": "Clearing Trauma roguelike deck builder - 3 act adventure",
+  "canvas": {
+    "width": 2400,
+    "height": 800,
+    "padding": 40,
+    "unitSystem": "pixels"
+  },
+  "acts": [
+    {
+      "id": 1,
+      "name": "⚓ Into the Depths",
+      "nodeCount": 8,
+      "xPosition": 100
+    },
+    {
+      "id": 2,
+      "name": "🌀 The Unraveling",
+      "nodeCount": 11,
+      "xPosition": 850
+    },
+    {
+      "id": 3,
+      "name": "🌑 Confrontation",
+      "nodeCount": 5,
+      "xPosition": 1600
+    }
+  ],
+  "nodeTypes": {
+    "start": {
+      "label": "Start",
+      "emoji": "🟡",
+      "color": "#fbbf24"
+    },
+    "combat": {
+      "label": "Combat",
+      "emoji": "⚔️",
+      "color": "#ef4444"
+    },
+    "rest": {
+      "label": "Rest",
+      "emoji": "❤️",
+      "color": "#10b981"
+    },
+    "shop": {
+      "label": "Shop",
+      "emoji": "🏪",
+      "color": "#f59e0b"
+    },
+    "event": {
+      "label": "Event",
+      "emoji": "📖",
+      "color": "#8b5cf6"
+    },
+    "elite": {
+      "label": "Elite",
+      "emoji": "💀",
+      "color": "#7c3aed"
+    },
+    "boss": {
+      "label": "Boss",
+      "emoji": "👑",
+      "color": "#dc2626"
+    }
+  },
+  "exportFormats": [
+    {
+      "name": "Game Format (Percentages)",
+      "type": "gameFormat",
+      "description": "0-100% coordinates for web-based games"
+    },
+    {
+      "name": "Pixel Format",
+      "type": "pixels",
+      "description": "Absolute pixel coordinates"
+    },
+    {
+      "name": "Generic JSON",
+      "type": "json",
+      "description": "Raw layout data as JSON"
+    }
+  ]
+}
